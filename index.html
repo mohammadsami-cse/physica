@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Physica physics solver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e9f5ee);--soft:light-dark(#4a4f5c,#a9c2b5);--line:light-dark(#e3e6ea,#1d3328);--mist:light-dark(#eafaf2,#0d2419);--green:#00a862;--deep:light-dark(#007a47,#3ddc97);--card:light-dark(#ffffff,#0b1d14);--err:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,Arial,sans-serif;font-weight:500;line-height:1.08;margin:0}
+h2{font-size:clamp(28px,4vw,40px)}h3{font-size:20px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.btn.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px}
+code,.eq{font-family:'Space Grotesk',Inter,sans-serif}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line);background:var(--bg)}
+header .wrap{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap}
+.logo{font:700 22px 'Space Grotesk',sans-serif;display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo svg{flex:none}
+nav.scroll{display:flex;gap:4px;white-space:nowrap}
+nav a{color:var(--soft);text-decoration:none;padding:10px 10px;border-radius:8px}
+nav a:hover{color:var(--ink);background:var(--mist)}
+@media(min-width:900px){header{position:sticky;top:0;z-index:5}}
+</style>
+<header><div class="wrap">
+  <div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="4" fill="#00a862"/><ellipse cx="15" cy="15" rx="13" ry="5" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="15" cy="15" rx="13" ry="5" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(60 15 15)"/><ellipse cx="15" cy="15" rx="13" ry="5" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-60 15 15)"/></svg>Physica</div>
+  <nav class="scroll" aria-label="Sections"><a href="#solver">Solver</a><a href="#labs">Simulations</a><a href="#practice">Practice</a><a href="#calc">Calculator</a><a href="#units">Units</a><a href="#constants">Constants</a><a href="#history">History</a></nav>
+</div></header>
+
+<style>
+#solver{padding:28px 0 0}
+.top{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.top p{margin:6px 0 0;color:var(--soft);max-width:62ch}
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.side{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.side input{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chip{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#flist{list-style:none;margin:0;padding:0;max-height:560px;overflow:auto}
+#flist button{width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px;min-height:44px}
+#flist button:hover{background:var(--mist)}
+#flist button[aria-current=true]{background:var(--mist);color:var(--deep);font-weight:600}
+#flist small{display:block;color:var(--soft);font-size:13px;font-weight:400}
+.count{font-size:13px;color:var(--soft)}
+</style>
+<section id="solver"><div class="wrap">
+  <div class="top">
+    <div><h1 style="font-size:clamp(32px,5vw,48px)">Solve any physics formula for any unknown</h1>
+    <p>113 formulas in six subjects. Fill in what you know, leave one value blank, and get the answer with units, working, a dimension check and a graph.</p></div>
+  </div>
+  <div class="grid">
+    <aside class="side">
+      <label for="q" class="count">Search formulas, symbols or topics</label>
+      <input id="q" type="search" placeholder="e.g. pendulum, ohm, lens">
+      <div class="chips" id="chips"></div>
+      <div class="count" id="fcount"></div>
+      <ul id="flist"></ul>
+    </aside>
+    <div id="work"></div>
+  </div>
+</div></section>
+
+<style>
+.fcard{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.fhead{padding:20px 22px 8px}
+.fhead .tag{font-size:14px;color:var(--deep);font-weight:600}
+.fhead h2{font-size:clamp(24px,3vw,32px);margin:4px 0 10px}
+.eqbox{font-size:clamp(22px,3vw,30px);padding:14px 18px;border-radius:10px;background:var(--mist);overflow-x:auto;white-space:nowrap}
+.note{color:var(--soft);margin:10px 0 0}
+.dim{font-size:14px;margin-top:8px;color:var(--deep)}
+.vars{padding:12px 22px 6px;display:grid;gap:8px}
+.vrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 140px 72px;gap:8px;align-items:center}
+.vrow label{display:flex;flex-direction:column;line-height:1.25}
+.vrow label b{font-family:'Space Grotesk',sans-serif;font-weight:500}
+.vrow label span{font-size:13px;color:var(--soft)}
+.vrow.find{background:var(--mist);border-radius:10px;padding:6px}
+.vrow .fb{min-height:44px;border-radius:10px;border:1px solid var(--line);background:none;font-size:14px}
+.vrow.find .fb{background:var(--green);color:#fff;border-color:var(--green);font-weight:600}
+.vrow.find input{opacity:.55}
+@media(max-width:560px){.vrow{grid-template-columns:minmax(0,1fr) 96px 64px}.vrow label{grid-column:1/-1}}
+.acts{display:flex;gap:8px;flex-wrap:wrap;padding:10px 22px 20px}
+.err{color:var(--err);padding:0 22px 14px;font-weight:600}
+.result{background:var(--green);color:#fff;padding:22px;display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline}
+.result .big{font:700 clamp(34px,6vw,56px)/1 'Space Grotesk',sans-serif}
+.result .si{opacity:.9}
+.result .alt{flex-basis:100%;font-size:14px;opacity:.9}
+.steps{padding:16px 22px;display:grid;gap:8px}
+.step{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;font-size:15px}
+.step span:first-child{color:var(--soft)}
+.step code{overflow-wrap:anywhere}
+.plot{padding:0 22px 22px}
+.plot .pbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:14px;color:var(--soft)}
+canvas{display:block;width:100%}
+</style>
+
+<style>
+.band{padding:56px 0;border-top:1px solid var(--line)}
+.band.mist{background:var(--mist)}
+.band .lead{color:var(--soft);margin:8px 0 22px;max-width:65ch}
+.labs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+.lab{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px}
+.lab h3{margin-bottom:4px}
+.lab p{margin:0 0 10px;color:var(--soft);font-size:14px}
+.lab canvas{height:220px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.sl{display:grid;grid-template-columns:150px minmax(0,1fr) 84px;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+.sl input{min-height:32px;padding:0}
+.sl output{font-weight:600;text-align:right}
+.read{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:14px}
+.read b{font:700 18px 'Space Grotesk',sans-serif;display:block}
+</style>
+<section id="labs" class="band mist"><div class="wrap">
+  <h2>Simulations</h2>
+  <p class="lead">Move the sliders and watch the model respond. Each simulation uses the same equations as the solver.</p>
+  <div class="labs" id="labgrid"></div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:20px}
+.score{display:flex;gap:24px;margin:10px 0}
+.score b{font:700 32px 'Space Grotesk',sans-serif;display:block}
+.qbox{font-size:17px;margin:10px 0}
+.ok{color:var(--deep);font-weight:600}.no{color:var(--err);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+<section id="practice" class="band"><div class="wrap">
+  <h2>Practice</h2>
+  <p class="lead">A new numerical problem from the formula library each time. Answers within 1% count as correct; your score stays in this browser.</p>
+  <div class="two">
+    <div class="panel">
+      <div class="row"><label for="psub" class="count">Subject</label><select id="psub"></select><button class="btn" id="pnew">New problem</button></div>
+      <div id="pq" class="qbox"></div>
+      <div class="row"><input id="pans" type="text" inputmode="decimal" placeholder="Your answer" style="flex:1"><span id="punit"></span><button class="btn go" id="pcheck">Check</button></div>
+      <p id="pfb" aria-live="polite"></p>
+    </div>
+    <div class="panel">
+      <h3>Your progress</h3>
+      <div class="score"><div><b id="sAtt">0</b>attempted</div><div><b id="sOk">0</b>correct</div><div><b id="sPct">—</b>accuracy</div></div>
+      <div id="sBars"></div>
+      <button class="btn" id="sReset">Reset progress</button>
+    </div>
+  </div>
+</div></section>
+
+<section id="calc" class="band mist"><div class="wrap">
+  <h2>Equation calculator</h2>
+  <p class="lead">Type an expression to evaluate, or an equation with one unknown to solve. Values are in SI units. Constants such as R, g0, c, h, k_B, e and pi are built in.</p>
+  <div class="two">
+    <div class="panel">
+      <label for="cexpr" class="count">Expression or equation</label>
+      <input id="cexpr" style="width:100%" value="x^2 - 5*x + 6 = 0">
+      <label for="cvals" class="count" style="display:block;margin-top:10px">Known values (one per line, name = value)</label>
+      <textarea id="cvals" rows="3" style="width:100%;padding:10px"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn go" id="crun">Calculate</button>
+      <button class="btn" data-ex="sqrt(3*R*300/0.028)">RMS speed</button><button class="btn" data-ex="h*c/(500e-9*e)">Photon eV</button><button class="btn" data-ex="P*0.01 = 1*R*300">Solve P</button></div>
+    </div>
+    <div class="panel" id="cout"><p class="count">The answer appears here.</p></div>
+  </div>
+</div></section>
+
+<section id="units" class="band"><div class="wrap">
+  <h2>Unit converter</h2>
+  <p class="lead">Converts through SI, including offset scales such as °C and °F.</p>
+  <div class="panel">
+    <div class="row">
+      <select id="uq" aria-label="Quantity"></select>
+      <input id="uv" type="text" inputmode="decimal" value="100" aria-label="Value" style="width:140px">
+      <select id="uf" aria-label="From unit"></select><span>to</span><select id="ut" aria-label="To unit"></select>
+    </div>
+    <p id="uout" style="font:500 clamp(24px,4vw,34px) 'Space Grotesk',sans-serif;margin:16px 0 0"></p>
+  </div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<section id="constants" class="band mist"><div class="wrap">
+  <h2>Physical constants</h2>
+  <p class="lead">CODATA 2018 values, used by every formula. Type the symbol in the calculator to use one.</p>
+  <div class="panel"><table class="stack"><thead><tr><th>Constant</th><th>Symbol</th><th>Value</th><th>SI units</th></tr></thead><tbody id="ctab"></tbody></table></div>
+</div></section>
+
+<section id="history" class="band"><div class="wrap">
+  <div class="row" style="justify-content:space-between"><h2>History</h2><div class="row"><button class="btn" id="hcopy">Copy as CSV</button><button class="btn" id="hclear">Clear</button></div></div>
+  <p class="lead">Your last 25 solutions, kept in this browser. Select one to open it again.</p>
+  <div class="panel"><table class="stack"><thead><tr><th>Time</th><th>Formula</th><th>Answer</th></tr></thead><tbody id="htab"></tbody></table></div>
+</div></section>
+
+<style>footer{border-top:1px solid var(--line);padding:28px 0;color:var(--soft);font-size:14px}</style>
+<footer><div class="wrap">Physica · PHY 101 project · Runs fully in the browser; no data leaves your device.</div></footer>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="engine.js"></script>
+<script src="formulas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
